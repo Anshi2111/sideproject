@@ -1,8 +1,14 @@
-# 💰 Personal Finance & Budgeting Web App
+# 💰 Personal Finance & Budgeting Web App - Spendly
 
-A professional-grade personal finance application built for competition demo, featuring smart budgeting, visual insights, and UPI payment integration while maintaining strict non-custodial compliance with Indian banking regulations.
+A professional-grade personal finance application built with React and Node.js, featuring smart budgeting, OTP verification, visual insights, and UPI payment integration while maintaining strict non-custodial compliance with Indian banking regulations.
 
 ## 🌟 Key Features
+
+### 🔐 **OTP Verification System**
+- **Email OTP**: Secure verification via Gmail with professional email templates
+- **SMS OTP**: Optional SMS verification via Twilio integration
+- **Security Features**: Time-based expiry, attempt limiting, rate limiting
+- **User Experience**: Modern OTP input interface with auto-focus and validation
 
 ### 📊 **Visual Dashboard with Charts**
 - **Interactive Charts**: Pie/Doughnut charts for category allocation, Bar charts for spending comparison
@@ -72,6 +78,8 @@ A professional-grade personal finance application built for competition demo, fe
 - **bcrypt** for password hashing
 - **JWT** for authentication
 - **express-validator** for input validation
+- **Nodemailer** for email OTP
+- **Twilio** for SMS OTP (optional)
 
 ### **Development Tools**
 - **Nodemon** for development
@@ -80,6 +88,12 @@ A professional-grade personal finance application built for competition demo, fe
 - **LocalTunnel** for public URL access
 
 ## 📱 **Features Overview**
+
+### **Authentication**
+- Secure signup with OTP verification
+- Email and SMS verification options
+- JWT-based authentication
+- Enhanced Create Account button with premium styling
 
 ### **Dashboard**
 - Monthly salary overview with edit capability
@@ -145,12 +159,14 @@ A professional-grade personal finance application built for competition demo, fe
 ### **Prerequisites**
 - Node.js 16+ and npm
 - Git
+- Gmail account (for email OTP)
+- Twilio account (optional, for SMS OTP)
 
 ### **Installation**
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd personal-finance-app
+git clone https://github.com/Anshi2111/Primeee.git
+cd Primeee
 
 # Install backend dependencies
 cd server
@@ -161,10 +177,35 @@ cd ../client
 npm install
 ```
 
+### **Environment Configuration**
+
+#### **Backend (.env in server directory)**
+```env
+PORT=5000
+JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+NODE_ENV=development
+
+# Email Configuration (for OTP)
+EMAIL_USER=your-gmail@gmail.com
+EMAIL_APP_PASSWORD=your-gmail-app-password
+
+# SMS Configuration (Twilio - Optional)
+TWILIO_ACCOUNT_SID=your-twilio-account-sid
+TWILIO_AUTH_TOKEN=your-twilio-auth-token
+TWILIO_PHONE_NUMBER=+1234567890
+```
+
+#### **Frontend (.env.local in client directory)**
+```env
+DANGEROUSLY_DISABLE_HOST_CHECK=true
+REACT_APP_API_URL=/api
+GENERATE_SOURCEMAP=false
+```
+
 ### **Development Setup**
 ```bash
 # Start backend server (from server directory)
-npm run dev
+npm start
 
 # Start frontend (from client directory)
 npm start
@@ -173,17 +214,21 @@ npm start
 lt --port 3000
 ```
 
-### **Environment Configuration**
-```bash
-# Backend (.env in server directory)
-JWT_SECRET=your-secret-key
-NODE_ENV=development
+## 🔐 **OTP Setup Guide**
 
-# Frontend (.env.local in client directory)
-DANGEROUSLY_DISABLE_HOST_CHECK=true
-REACT_APP_API_URL=/api
-GENERATE_SOURCEMAP=false
-```
+### **Email OTP (Gmail)**
+1. Enable 2-Factor Authentication in Google Account
+2. Generate App Password for "Mail" application
+3. Add EMAIL_USER and EMAIL_APP_PASSWORD to server/.env
+4. Test signup with email verification
+
+### **SMS OTP (Twilio - Optional)**
+1. Create Twilio account and get $15 free credit
+2. Get Account SID, Auth Token, and phone number
+3. Add Twilio credentials to server/.env
+4. Test signup with SMS verification
+
+For detailed setup instructions, see `OTP_SETUP_GUIDE.md`
 
 ## 🌐 **Access URLs**
 
@@ -210,6 +255,11 @@ GENERATE_SOURCEMAP=false
 - `POST /api/auth/login` - User login
 - `GET /api/auth/verify` - Token verification
 
+### **OTP Verification**
+- `POST /api/otp/send` - Send OTP via email/SMS
+- `POST /api/otp/verify` - Verify OTP code
+- `POST /api/otp/resend` - Resend OTP
+
 ### **Budget Management**
 - `GET /api/budget/overview` - Dashboard data
 - `PUT /api/budget/salary` - Update monthly salary
@@ -228,7 +278,7 @@ GENERATE_SOURCEMAP=false
 - `POST /api/upi/parse-qr` - Parse QR code data
 - `GET /api/upi/apps` - Get supported UPI apps
 
-### **New Features**
+### **Enhanced Features**
 - `GET /api/onboarding/status` - Get onboarding status
 - `POST /api/onboarding/complete` - Complete onboarding
 - `GET /api/savings/goals` - Get savings goals
@@ -276,6 +326,7 @@ GENERATE_SOURCEMAP=false
 - CORS configuration for cross-origin requests
 - Input sanitization and validation
 - SQL injection prevention
+- OTP-based verification system
 
 ### **Performance Optimization**
 - Database indexing for faster queries
@@ -295,8 +346,8 @@ All payments are processed through external UPI applications. Users are responsi
 
 ## 🤝 **Contributing**
 
-This project is built for competition demo purposes. For any issues or suggestions, please refer to the development team.
+This project is built for demonstration purposes. For any issues or suggestions, please create an issue or submit a pull request.
 
 ## 📄 **License**
 
-This project is proprietary and built for competition purposes.
+This project is open source and available under the MIT License.
