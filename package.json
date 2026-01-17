@@ -1,19 +1,18 @@
 {
-  "name": "personal-finance-app",
+  "name": "spendly-finance-app",
   "version": "1.0.0",
-  "description": "Non-custodial Personal Finance & Budgeting Web App",
+  "description": "Personal Finance & Budgeting Web App",
   "main": "server/index.js",
   "scripts": {
-    "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "server": "cd server && npm run dev",
-    "client": "cd client && npm start",
-    "build": "cd client && npm run build",
-    "start": "cd server && npm start"
+    "start": "cd server && npm start",
+    "build": "cd client && npm install && CI=false GENERATE_SOURCEMAP=false npm run build",
+    "install-all": "cd server && npm install && cd ../client && npm install",
+    "dev": "concurrently \"cd server && npm run dev\" \"cd client && npm start\""
   },
-  "keywords": ["finance", "budgeting", "upi", "non-custodial"],
-  "author": "",
+  "keywords": ["finance", "budgeting", "react", "nodejs"],
+  "author": "Anshi",
   "license": "MIT",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^7.6.0"
   }
 }
