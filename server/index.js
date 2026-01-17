@@ -11,7 +11,6 @@ const transactionRoutes = require('./routes/transactions');
 const upiRoutes = require('./routes/upi');
 const onboardingRoutes = require('./routes/onboarding');
 const savingsRoutes = require('./routes/savings');
-const otpRoutes = require('./routes/otp');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -160,7 +159,6 @@ app.use('/api/transactions', transactionRoutes);
 app.use('/api/upi', upiRoutes);
 app.use('/api/onboarding', onboardingRoutes);
 app.use('/api/savings', savingsRoutes);
-app.use('/api/otp', otpRoutes);
 
 // Global error handler with detailed error messages
 app.use((err, req, res, next) => {
