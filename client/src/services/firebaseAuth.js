@@ -3,7 +3,8 @@ import {
   RecaptchaVerifier, 
   signInWithPhoneNumber, 
   signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword 
+  createUserWithEmailAndPassword,
+  isFirebaseConfigured
 } from '../config/firebase';
 import { 
   sendPasswordResetEmail, 
@@ -17,8 +18,17 @@ class FirebaseAuthService {
     this.confirmationResult = null;
   }
 
+  // Check if Firebase is available
+  isAvailable() {
+    return isFirebaseConfigured;
+  }
+
   // Initialize reCAPTCHA verifier
   initializeRecaptcha(containerId = 'recaptcha-container') {
+    if (!this.isAvailable()) {
+      throw new Error('Firebase not configured');
+    }
+
     try {
       this.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
         size: 'invisible',
@@ -39,6 +49,13 @@ class FirebaseAuthService {
 
   // Send OTP to phone number
   async sendPhoneOTP(phoneNumber) {
+    if (!this.isAvailable()) {
+      return {
+        success: false,
+        error: 'Phone verification not available. Firebase not configured.'
+      };
+    }
+
     try {
       if (!this.recaptchaVerifier) {
         this.initializeRecaptcha();

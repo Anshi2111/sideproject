@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import FirebaseOTPVerification from '../components/FirebaseOTPVerification';
+import firebaseAuth from '../services/firebaseAuth';
 import { FiMail, FiLock, FiEye, FiEyeOff, FiCheck, FiSmartphone } from 'react-icons/fi';
 
 const Signup = () => {
@@ -93,11 +94,11 @@ const Signup = () => {
       termsAccepted: formData.termsAccepted
     });
 
-    if (verificationMethod === 'sms') {
+    if (verificationMethod === 'sms' && firebaseAuth.isAvailable()) {
       // Show Firebase phone verification
       setShowFirebaseOTP(true);
     } else {
-      // For email verification, proceed with regular signup
+      // For email verification or when Firebase not available, proceed with regular signup
       await handleEmailSignup();
     }
   };
@@ -315,16 +316,17 @@ const Signup = () => {
                   }`}
                 >
                   <FiMail className="w-4 h-4" />
-                  <span className="text-sm font-medium">Email OTP</span>
+                  <span className="text-sm font-medium">Email</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setVerificationMethod('sms')}
+                  disabled={!firebaseAuth.isAvailable()}
                   className={`flex items-center justify-center gap-2 p-3 border rounded-lg transition-colors ${
                     verificationMethod === 'sms'
                       ? 'border-blue-500 bg-blue-50 text-blue-700'
                       : 'border-gray-300 hover:border-gray-400'
-                  }`}
+                  } ${!firebaseAuth.isAvailable() ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <FiSmartphone className="w-4 h-4" />
                   <span className="text-sm font-medium">SMS OTP</span>
@@ -332,8 +334,10 @@ const Signup = () => {
               </div>
               <p className="mt-1 text-xs text-gray-500">
                 {verificationMethod === 'email' 
-                  ? 'We\'ll send a verification code to your email address'
-                  : 'We\'ll send a verification code to your phone number (if SMS is configured)'
+                  ? 'We\'ll create your account with email verification'
+                  : firebaseAuth.isAvailable()
+                    ? 'We\'ll send a verification code to your phone number'
+                    : 'SMS verification not available (Firebase not configured)'
                 }
               </p>
             </div>
