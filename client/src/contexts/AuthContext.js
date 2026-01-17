@@ -98,7 +98,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const signup = async (email, password, termsAccepted) => {
+  const signup = async (email, password, termsAccepted, firebaseData = null) => {
     try {
       setLoading(true);
       console.log('📝 Signup attempt for:', email, 'Terms accepted:', termsAccepted);
@@ -109,12 +109,22 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: errorMsg, code: 'TERMS_NOT_ACCEPTED' };
       }
 
-      console.log('🚀 Making API call to /auth/signup');
-      const response = await api.post('/auth/signup', {
+      const requestBody = {
         email,
         password,
         termsAccepted: true
-      });
+      };
+
+      // Add Firebase data if provided
+      if (firebaseData) {
+        requestBody.firebaseUid = firebaseData.firebaseUid;
+        requestBody.phoneNumber = firebaseData.phoneNumber;
+        requestBody.firebaseToken = firebaseData.firebaseToken;
+        console.log('🔥 Including Firebase data in signup');
+      }
+
+      console.log('🚀 Making API call to /auth/signup');
+      const response = await api.post('/auth/signup', requestBody);
 
       console.log('✅ Signup successful:', response.data);
       const { token, user: userData } = response.data;

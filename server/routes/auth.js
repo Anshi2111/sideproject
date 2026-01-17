@@ -10,7 +10,7 @@ const router = express.Router();
 router.post('/signup', signupValidation, handleValidationErrors, async (req, res) => {
   try {
     console.log('📝 Signup request received for:', req.body.email);
-    const { email, password, termsAccepted } = req.body;
+    const { email, password, termsAccepted, firebaseUid, phoneNumber, firebaseToken } = req.body;
 
     // Double-check terms acceptance (critical for legal compliance)
     if (termsAccepted !== 'true' && termsAccepted !== true) {
@@ -42,11 +42,16 @@ router.post('/signup', signupValidation, handleValidationErrors, async (req, res
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
     console.log('👤 Creating new user...');
-    // Create user
-    const result = await db.runQuery(
-      'INSERT INTO users (email, password_hash) VALUES (?, ?)',
-      [email, passwordHash]
-    );
+    // Create user with optional Firebase data
+    const userInsertQuery = firebaseUid 
+      ? 'INSERT INTO users (email, password_hash, firebase_uid, phone_number) VALUES (?, ?, ?, ?)'
+      : 'INSERT INTO users (email, password_hash) VALUES (?, ?)';
+    
+    const userInsertParams = firebaseUid 
+      ? [email, passwordHash, firebaseUid, phoneNumber]
+      : [email, passwordHash];
+
+    const result = await db.runQuery(userInsertQuery, userInsertParams);
 
     console.log('User created with ID:', result.id); // Debug log
 
@@ -71,7 +76,12 @@ router.post('/signup', signupValidation, handleValidationErrors, async (req, res
     console.log('JWT_SECRET check:', process.env.JWT_SECRET ? 'JWT_SECRET is set' : 'JWT_SECRET is missing');
     const jwtSecret = process.env.JWT_SECRET || 'fallback-secret-key-for-development-only';
     const token = jwt.sign(
-      { userId: result.id, email },
+      { 
+        userId: result.id, 
+        email,
+        firebaseUid: firebaseUid || null,
+        phoneNumber: phoneNumber || null
+      },
       jwtSecret,
       { expiresIn: '7d' }
     );
@@ -81,7 +91,9 @@ router.post('/signup', signupValidation, handleValidationErrors, async (req, res
       token,
       user: {
         id: result.id,
-        email
+        email,
+        firebaseUid: firebaseUid || null,
+        phoneNumber: phoneNumber || null
       }
     });
 

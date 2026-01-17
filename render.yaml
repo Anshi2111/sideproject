@@ -1,0 +1,34 @@
+services:
+  # Backend API Service
+  - type: web
+    name: spendly-api
+    env: node
+    plan: free
+    buildCommand: cd server && npm install
+    startCommand: cd server && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PORT
+        value: 10000
+    healthCheckPath: /health
+
+  # Frontend Static Site
+  - type: web
+    name: spendly-frontend
+    env: static
+    plan: free
+    buildCommand: cd client && npm install && npm run build
+    staticPublishPath: ./client/build
+    envVars:
+      - key: REACT_APP_API_URL
+        fromService:
+          type: web
+          name: spendly-api
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

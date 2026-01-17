@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import OTPVerification from '../components/OTPVerification';
+import FirebaseOTPVerification from '../components/FirebaseOTPVerification';
 import { FiMail, FiLock, FiEye, FiEyeOff, FiCheck, FiSmartphone } from 'react-icons/fi';
 
 const Signup = () => {
@@ -12,12 +12,13 @@ const Signup = () => {
     email: '',
     password: '',
     confirmPassword: '',
+    phoneNumber: '',
     termsAccepted: false
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
-  const [showOTPVerification, setShowOTPVerification] = useState(false);
+  const [showFirebaseOTP, setShowFirebaseOTP] = useState(false);
   const [verificationMethod, setVerificationMethod] = useState('email');
   const [pendingSignupData, setPendingSignupData] = useState(null);
 
@@ -58,6 +59,15 @@ const Signup = () => {
       newErrors.confirmPassword = 'Passwords do not match';
     }
 
+    // Phone number validation for SMS verification
+    if (verificationMethod === 'sms') {
+      if (!formData.phoneNumber) {
+        newErrors.phoneNumber = 'Phone number is required for SMS verification';
+      } else if (!/^\+?[1-9]\d{1,14}$/.test(formData.phoneNumber.replace(/\s/g, ''))) {
+        newErrors.phoneNumber = 'Please enter a valid phone number with country code';
+      }
+    }
+
     if (!formData.termsAccepted) {
       newErrors.termsAccepted = 'You must accept the terms and conditions';
     }
@@ -75,47 +85,27 @@ const Signup = () => {
       return;
     }
 
-    // Store signup data and show OTP verification
+    // Store signup data
     setPendingSignupData({
       email: formData.email,
       password: formData.password,
+      phoneNumber: formData.phoneNumber,
       termsAccepted: formData.termsAccepted
     });
 
-    // Send OTP
-    await sendOTP(formData.email, verificationMethod);
-  };
-
-  const sendOTP = async (identifier, type) => {
-    try {
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          identifier,
-          type
-        })
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setShowOTPVerification(true);
-      } else {
-        setErrors({ general: data.error || 'Failed to send verification code' });
-      }
-    } catch (error) {
-      console.error('Send OTP error:', error);
-      setErrors({ general: 'Failed to send verification code. Please try again.' });
+    if (verificationMethod === 'sms') {
+      // Show Firebase phone verification
+      setShowFirebaseOTP(true);
+    } else {
+      // For email verification, proceed with regular signup
+      await handleEmailSignup();
     }
   };
 
-  const handleOTPVerified = async () => {
+  const handleEmailSignup = async () => {
     if (!pendingSignupData) return;
 
-    console.log('OTP verified, proceeding with signup...'); // Debug log
+    console.log('Email signup, proceeding...'); // Debug log
     const result = await signup(
       pendingSignupData.email, 
       pendingSignupData.password, 
@@ -128,8 +118,31 @@ const Signup = () => {
     }
   };
 
-  const handleOTPCancel = () => {
-    setShowOTPVerification(false);
+  const handleFirebaseOTPVerified = async (firebaseResult) => {
+    if (!pendingSignupData) return;
+
+    console.log('Firebase OTP verified, proceeding with signup...', firebaseResult);
+    
+    // Create user in our backend with Firebase UID
+    const result = await signup(
+      pendingSignupData.email, 
+      pendingSignupData.password, 
+      pendingSignupData.termsAccepted,
+      {
+        firebaseUid: firebaseResult.user.uid,
+        phoneNumber: firebaseResult.user.phoneNumber,
+        firebaseToken: firebaseResult.firebaseToken
+      }
+    );
+    
+    console.log('Signup result:', result);
+    if (result.success) {
+      navigate('/dashboard');
+    }
+  };
+
+  const handleFirebaseOTPCancel = () => {
+    setShowFirebaseOTP(false);
     setPendingSignupData(null);
   };
 
@@ -254,6 +267,38 @@ const Signup = () => {
               )}
             </div>
 
+            {/* Phone Number Field - Show only for SMS verification */}
+            {verificationMethod === 'sms' && (
+              <div>
+                <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                  Phone Number
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <FiSmartphone className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    id="phoneNumber"
+                    name="phoneNumber"
+                    type="tel"
+                    autoComplete="tel"
+                    value={formData.phoneNumber}
+                    onChange={handleChange}
+                    className={`block w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                      errors.phoneNumber ? 'border-red-300' : 'border-gray-300'
+                    }`}
+                    placeholder="+91 9876543210"
+                  />
+                </div>
+                {errors.phoneNumber && (
+                  <p className="mt-1 text-sm text-red-600">{errors.phoneNumber}</p>
+                )}
+                <p className="mt-1 text-xs text-gray-500">
+                  Include country code (e.g., +91 for India)
+                </p>
+              </div>
+            )}
+
             {/* Verification Method Selection */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -370,14 +415,13 @@ const Signup = () => {
         </form>
       </div>
 
-      {/* OTP Verification Modal */}
-      {showOTPVerification && (
-        <OTPVerification
-          identifier={formData.email}
-          type={verificationMethod}
-          onVerified={handleOTPVerified}
-          onCancel={handleOTPCancel}
-          title="Verify Your Account"
+      {/* Firebase OTP Verification Modal */}
+      {showFirebaseOTP && (
+        <FirebaseOTPVerification
+          phoneNumber={formData.phoneNumber}
+          onVerified={handleFirebaseOTPVerified}
+          onCancel={handleFirebaseOTPCancel}
+          title="Verify Your Phone Number"
         />
       )}
     </div>
